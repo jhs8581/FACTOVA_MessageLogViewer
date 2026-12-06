@@ -1,4 +1,4 @@
-name: Build and Release
+﻿name: Build and Release
 
 on:
   push:
@@ -57,14 +57,13 @@ jobs:
       run: |
         Compress-Archive -Path ./publish/* -DestinationPath ./FACTOVA_MessageLogViewer_${{ steps.version.outputs.VERSION }}.zip
         
-    - name: Create Release
-      uses: softprops/action-gh-release@v1
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v2
       with:
+        name: FACTOVA Message Log Viewer v${{ steps.version.outputs.VERSION }}
         files: |
           ./FACTOVA_MessageLogViewer_${{ steps.version.outputs.VERSION }}.zip
           ./publish/FACTOVA_MessageLogViewer.exe
         generate_release_notes: true
         draft: false
         prerelease: false
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

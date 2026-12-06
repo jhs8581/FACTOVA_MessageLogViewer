@@ -71,18 +71,37 @@ namespace FACTOVA_MessageLogViewer.Controls
 
         #region Properties
 
+        private sealed class MultiTargetOption
+        {
+            public string Key { get; set; } = "";
+            public string Label { get; set; } = "";
+            public bool IsSelected { get; set; }
+        }
+
         public string CurrentLogDirectory { get; private set; } = "";
         public bool IsDefaultFolder { get; private set; } = true;
         public ObservableCollection<AvailableDate> AvailableDates { get; } = new();
+        private ObservableCollection<MultiTargetOption> StartTargetOptions { get; } = new();
+        private ObservableCollection<MultiTargetOption> WatchTargetOptions { get; } = new();
 
         public AvailableDate? SelectedDate => cboAvailableDates.SelectedItem as AvailableDate;
 
-        public LogLoadMode LoadMode =>
-            rbNewOnly.IsChecked == true ? LogLoadMode.NewOnly :
-            rbLoadRecent.IsChecked == true ? LogLoadMode.Recent : LogLoadMode.All;
+        public LogLoadMode LoadMode
+        {
+            get
+            {
+                int index = cboLoadMode?.SelectedIndex ?? 0;
+                return index switch
+                {
+                    1 => LogLoadMode.Recent,
+                    2 => LogLoadMode.All,
+                    _ => LogLoadMode.NewOnly
+                };
+            }
+        }
 
         public int RecentCount =>
-            int.TryParse(txtRecentCount.Text, out int count) && count > 0 ? count : 1000;
+            AppSettingsManager.Settings.RecentLogCount > 0 ? AppSettingsManager.Settings.RecentLogCount : 1000;
 
         public TimeSpan FilterStartTime =>
             TimeSpan.TryParse(txtStartTime.Text + ":00", out var time) ? time : TimeSpan.Zero;
@@ -92,18 +111,18 @@ namespace FACTOVA_MessageLogViewer.Controls
 
         public bool SlowQueryOnly => chkSlowQueryOnly.IsChecked == true;
 
-        public bool WatchEventLog => chkWatchEvent.IsChecked == true;
-        public bool WatchDataLog => chkWatchData.IsChecked == true;
-        public bool WatchExceptionLog => chkWatchException.IsChecked == true;
-        public bool WatchFLLog => chkWatchFL.IsChecked == true;
+        public bool WatchEventLog => WatchTargetOptions.FirstOrDefault(x => x.Key == "EVENT")?.IsSelected == true;
+        public bool WatchDataLog => WatchTargetOptions.FirstOrDefault(x => x.Key == "DATA")?.IsSelected == true;
+        public bool WatchExceptionLog => WatchTargetOptions.FirstOrDefault(x => x.Key == "EXCEPTION")?.IsSelected == true;
+        public bool WatchFLLog => WatchTargetOptions.FirstOrDefault(x => x.Key == "FL")?.IsSelected == true;
 
         /// <summary>
         /// 뷰어 시작 대상
         /// </summary>
-        public bool StartEvent => chkStartEvent.IsChecked == true;
-        public bool StartData => chkStartData.IsChecked == true;
-        public bool StartException => chkStartException.IsChecked == true;
-        public bool StartFL => chkStartFL.IsChecked == true;
+        public bool StartEvent => StartTargetOptions.FirstOrDefault(x => x.Key == "EVENT")?.IsSelected == true;
+        public bool StartData => StartTargetOptions.FirstOrDefault(x => x.Key == "DATA")?.IsSelected == true;
+        public bool StartException => StartTargetOptions.FirstOrDefault(x => x.Key == "EXCEPTION")?.IsSelected == true;
+        public bool StartFL => StartTargetOptions.FirstOrDefault(x => x.Key == "FL")?.IsSelected == true;
 
         /// <summary>
         /// F/L 로그 별도 폴더 사용 여부
@@ -127,9 +146,53 @@ namespace FACTOVA_MessageLogViewer.Controls
         {
             InitializeComponent();
             cboAvailableDates.ItemsSource = AvailableDates;
-            
+            InitializeTargetCombos();
+
             // Loaded 이벤트에서 저장된 설정 불러오기
             Loaded += LogSettingsControl_Loaded;
+        }
+
+        private void InitializeTargetCombos()
+        {
+            StartTargetOptions.Clear();
+            StartTargetOptions.Add(new MultiTargetOption { Key = "EVENT", Label = "EVENT", IsSelected = true });
+            StartTargetOptions.Add(new MultiTargetOption { Key = "DATA", Label = "DATA", IsSelected = true });
+            StartTargetOptions.Add(new MultiTargetOption { Key = "EXCEPTION", Label = "EXCEPTION", IsSelected = true });
+            StartTargetOptions.Add(new MultiTargetOption { Key = "FL", Label = "F/L", IsSelected = true });
+
+            WatchTargetOptions.Clear();
+            WatchTargetOptions.Add(new MultiTargetOption { Key = "EVENT", Label = "EVENT", IsSelected = true });
+            WatchTargetOptions.Add(new MultiTargetOption { Key = "DATA", Label = "DATA", IsSelected = true });
+            WatchTargetOptions.Add(new MultiTargetOption { Key = "EXCEPTION", Label = "EXCEPTION", IsSelected = true });
+            WatchTargetOptions.Add(new MultiTargetOption { Key = "FL", Label = "F/L", IsSelected = false });
+
+            cboStartTargets.ItemsSource = StartTargetOptions;
+            cboWatchTargets.ItemsSource = WatchTargetOptions;
+            UpdateTargetComboTexts();
+            UpdateLoadModeControls();
+        }
+
+        private void UpdateTargetComboTexts()
+        {
+            if (cboStartTargets != null)
+            {
+                var selectedStart = string.Join(", ", StartTargetOptions.Where(x => x.IsSelected).Select(x => x.Label));
+                cboStartTargets.Text = string.IsNullOrEmpty(selectedStart) ? "선택 없음" : selectedStart;
+            }
+
+            if (cboWatchTargets != null)
+            {
+                var selectedWatch = string.Join(", ", WatchTargetOptions.Where(x => x.IsSelected).Select(x => x.Label));
+                cboWatchTargets.Text = string.IsNullOrEmpty(selectedWatch) ? "선택 없음" : selectedWatch;
+            }
+        }
+
+        private void UpdateLoadModeControls()
+        {
+            bool useTimeRange = LoadMode == LogLoadMode.All;
+            if (cboTimeRange != null) cboTimeRange.IsEnabled = useTimeRange;
+            if (txtStartTime != null) txtStartTime.IsEnabled = useTimeRange;
+            if (txtEndTime != null) txtEndTime.IsEnabled = useTimeRange;
         }
 
         private void LogSettingsControl_Loaded(object sender, RoutedEventArgs e)
@@ -149,49 +212,36 @@ namespace FACTOVA_MessageLogViewer.Controls
                 var settings = AppSettingsManager.Settings;
                 
                 // 로드 모드 설정
-                switch (settings.LogLoadMode)
-                {
-                    case 0:
-                        rbNewOnly.IsChecked = true;
-                        break;
-                    case 1:
-                        rbLoadRecent.IsChecked = true;
-                        break;
-                    case 2:
-                        rbLoadAll.IsChecked = true;
-                        break;
-                    default:
-                        rbNewOnly.IsChecked = true;
-                        break;
-                }
-                
-                // 최근 로그 개수
-                if (settings.RecentLogCount > 0)
-                {
-                    txtRecentCount.Text = settings.RecentLogCount.ToString();
-                }
-                else
-                {
-                    txtRecentCount.Text = "1000";
-                }
-                
+                cboLoadMode.SelectedIndex = settings.LogLoadMode >= 0 && settings.LogLoadMode <= 2 ? settings.LogLoadMode : 0;
+
                 // 실시간 감지 설정
-                chkWatchEvent.IsChecked = settings.WatchEventLog;
-                chkWatchData.IsChecked = settings.WatchDataLog;
-                chkWatchException.IsChecked = settings.WatchExceptionLog;
+                var watchEvent = WatchTargetOptions.FirstOrDefault(x => x.Key == "EVENT");
+                var watchData = WatchTargetOptions.FirstOrDefault(x => x.Key == "DATA");
+                var watchException = WatchTargetOptions.FirstOrDefault(x => x.Key == "EXCEPTION");
+                var watchFL = WatchTargetOptions.FirstOrDefault(x => x.Key == "FL");
+                if (watchEvent != null) watchEvent.IsSelected = settings.WatchEventLog;
+                if (watchData != null) watchData.IsSelected = settings.WatchDataLog;
+                if (watchException != null) watchException.IsSelected = settings.WatchExceptionLog;
+                if (watchFL != null) watchFL.IsSelected = settings.WatchFLLog;
 
                 // 뷰어 시작 대상 설정
-                chkStartEvent.IsChecked = settings.StartEventViewer;
-                chkStartData.IsChecked = settings.StartDataViewer;
-                chkStartException.IsChecked = settings.StartExceptionViewer;
-                chkStartFL.IsChecked = settings.StartFLViewer;
+                var startEvent = StartTargetOptions.FirstOrDefault(x => x.Key == "EVENT");
+                var startData = StartTargetOptions.FirstOrDefault(x => x.Key == "DATA");
+                var startException = StartTargetOptions.FirstOrDefault(x => x.Key == "EXCEPTION");
+                var startFL = StartTargetOptions.FirstOrDefault(x => x.Key == "FL");
+                if (startEvent != null) startEvent.IsSelected = settings.StartEventViewer;
+                if (startData != null) startData.IsSelected = settings.StartDataViewer;
+                if (startException != null) startException.IsSelected = settings.StartExceptionViewer;
+                if (startFL != null) startFL.IsSelected = settings.StartFLViewer;
 
                 // F/L 로그 설정
                 rbFLUseLogFolder.IsChecked = !settings.UseSeparateFLFolder;
                 rbFLUseSeparateFolder.IsChecked = settings.UseSeparateFLFolder;
                 txtFLLogFolder.Text = settings.FLLogFolder ?? "";
-                chkWatchFL.IsChecked = settings.WatchFLLog;
-                
+
+                UpdateTargetComboTexts();
+                UpdateLoadModeControls();
+
                 System.Diagnostics.Debug.WriteLine($"📋 표시 옵션 로드: LoadMode={settings.LogLoadMode}, Watch=[E:{settings.WatchEventLog}, D:{settings.WatchDataLog}, X:{settings.WatchExceptionLog}, FL:{settings.WatchFLLog}]");
             }
             catch (Exception ex)
@@ -199,17 +249,18 @@ namespace FACTOVA_MessageLogViewer.Controls
                 System.Diagnostics.Debug.WriteLine($"❌ 표시 옵션 로드 실패: {ex.Message}");
                 
                 // 기본값 설정
-                rbNewOnly.IsChecked = true;
-                txtRecentCount.Text = "1000";
-                chkWatchEvent.IsChecked = true;
-                chkWatchData.IsChecked = true;
-                chkWatchException.IsChecked = true;
-                chkStartEvent.IsChecked = true;
-                chkStartData.IsChecked = true;
-                chkStartException.IsChecked = true;
-                chkStartFL.IsChecked = true;
+                cboLoadMode.SelectedIndex = 0;
+                foreach (var item in StartTargetOptions)
+                {
+                    item.IsSelected = true;
+                }
+                foreach (var item in WatchTargetOptions)
+                {
+                    item.IsSelected = item.Key != "FL";
+                }
                 rbFLUseLogFolder.IsChecked = true;
-                chkWatchFL.IsChecked = false;
+                UpdateTargetComboTexts();
+                UpdateLoadModeControls();
             }
         }
 
@@ -223,30 +274,28 @@ namespace FACTOVA_MessageLogViewer.Controls
                 var settings = AppSettingsManager.Settings;
                 
                 // 로드 모드 저장
-                settings.LogLoadMode = rbNewOnly.IsChecked == true ? 0 :
-                                       rbLoadRecent.IsChecked == true ? 1 : 2;
-                
-                // 최근 로그 개수 저장
-                if (int.TryParse(txtRecentCount.Text, out int count) && count > 0)
+                settings.LogLoadMode = cboLoadMode?.SelectedIndex >= 0 ? cboLoadMode.SelectedIndex : 0;
+
+                if (settings.RecentLogCount <= 0)
                 {
-                    settings.RecentLogCount = count;
+                    settings.RecentLogCount = 1000;
                 }
-                
+
                 // 실시간 감지 설정 저장
-                settings.WatchEventLog = chkWatchEvent.IsChecked == true;
-                settings.WatchDataLog = chkWatchData.IsChecked == true;
-                settings.WatchExceptionLog = chkWatchException.IsChecked == true;
+                settings.WatchEventLog = WatchEventLog;
+                settings.WatchDataLog = WatchDataLog;
+                settings.WatchExceptionLog = WatchExceptionLog;
 
                 // 뷰어 시작 대상 저장
-                settings.StartEventViewer = chkStartEvent.IsChecked == true;
-                settings.StartDataViewer = chkStartData.IsChecked == true;
-                settings.StartExceptionViewer = chkStartException.IsChecked == true;
-                settings.StartFLViewer = chkStartFL.IsChecked == true;
+                settings.StartEventViewer = StartEvent;
+                settings.StartDataViewer = StartData;
+                settings.StartExceptionViewer = StartException;
+                settings.StartFLViewer = StartFL;
 
                 // F/L 로그 설정 저장
                 settings.UseSeparateFLFolder = rbFLUseSeparateFolder.IsChecked == true;
                 settings.FLLogFolder = txtFLLogFolder.Text?.Trim() ?? "";
-                settings.WatchFLLog = chkWatchFL.IsChecked == true;
+                settings.WatchFLLog = WatchFLLog;
                 
                 AppSettingsManager.SaveCurrent();
                 
@@ -304,8 +353,8 @@ namespace FACTOVA_MessageLogViewer.Controls
 
         private void UpdateForLogType()
         {
-            // 로그 타입에 따른 UI 조정 - 모든 탭에서 프리셋 패널 표시
-            ShowPresetPanel = true;
+            // 로그 타입에 따른 UI 조정 - 프리셋 패널은 헤더/설정창에서만 사용
+            ShowPresetPanel = false;
             
             if (LogType == LogType.DATA)
             {
@@ -469,11 +518,7 @@ namespace FACTOVA_MessageLogViewer.Controls
             expanderSettings.IsExpanded = true;
         }
 
-        #endregion
-
-        #region Event Handlers
-
-        private void BtnSetDefaultFolder_Click(object sender, RoutedEventArgs e)
+        public void ApplyDefaultFolderFromSettings()
         {
             var defaultFolder = AppSettingsManager.Settings.DefaultLogFolder;
             if (!string.IsNullOrEmpty(defaultFolder) && Directory.Exists(defaultFolder))
@@ -484,7 +529,7 @@ namespace FACTOVA_MessageLogViewer.Controls
             }
         }
 
-        private void BtnBrowse_Click(object sender, RoutedEventArgs e)
+        public bool BrowseAndSetFolder()
         {
             var dialog = new Microsoft.Win32.OpenFolderDialog
             {
@@ -497,12 +542,78 @@ namespace FACTOVA_MessageLogViewer.Controls
                 SetCustomFolder(dialog.FolderName);
                 RefreshAvailableDates();
                 FolderChanged?.Invoke(this, EventArgs.Empty);
+                return true;
             }
+
+            return false;
+        }
+
+        public void OpenCurrentFolderInExplorer()
+        {
+            OpenCurrentFolder();
+        }
+
+        public bool UseLogFolderForFL()
+        {
+            rbFLUseLogFolder.IsChecked = true;
+            return true;
+        }
+
+        public bool BrowseAndSetFLFolder()
+        {
+            var dialog = new Microsoft.Win32.OpenFolderDialog
+            {
+                Title = "F/L 로그 폴더를 선택하세요",
+                InitialDirectory = !string.IsNullOrEmpty(txtFLLogFolder.Text) && Directory.Exists(txtFLLogFolder.Text)
+                    ? txtFLLogFolder.Text
+                    : CurrentLogDirectory
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                rbFLUseSeparateFolder.IsChecked = true;
+                txtFLLogFolder.Text = dialog.FolderName;
+                return true;
+            }
+
+            return false;
+        }
+
+        public string GetEffectiveFLFolderPath()
+        {
+            return UseSeparateFLFolder && !string.IsNullOrWhiteSpace(txtFLLogFolder.Text)
+                ? txtFLLogFolder.Text.Trim()
+                : CurrentLogDirectory;
+        }
+
+        public void TriggerDateRefresh()
+        {
+            RefreshAvailableDates();
+            DateRefreshRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void TriggerStartViewer()
+        {
+            BtnStartViewer_Click(this, new RoutedEventArgs());
+        }
+
+        #endregion
+
+        #region Event Handlers
+
+        private void BtnSetDefaultFolder_Click(object sender, RoutedEventArgs e)
+        {
+            ApplyDefaultFolderFromSettings();
+        }
+
+        private void BtnBrowse_Click(object sender, RoutedEventArgs e)
+        {
+            BrowseAndSetFolder();
         }
 
         private void BtnOpenFolder_Click(object sender, RoutedEventArgs e)
         {
-            OpenCurrentFolder();
+            OpenCurrentFolderInExplorer();
         }
 
         private void TxtLogFolderPath_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -539,8 +650,7 @@ namespace FACTOVA_MessageLogViewer.Controls
 
         private void BtnRefreshDates_Click(object sender, RoutedEventArgs e)
         {
-            RefreshAvailableDates();
-            DateRefreshRequested?.Invoke(this, EventArgs.Empty);
+            TriggerDateRefresh();
         }
 
         private void CboPresets_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -554,6 +664,21 @@ namespace FACTOVA_MessageLogViewer.Controls
         private void BtnColumnSettings_Click(object sender, RoutedEventArgs e)
         {
             PresetSettingsRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void CboLoadMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateLoadModeControls();
+        }
+
+        private void StartTargetCheckBox_Checked(object sender, RoutedEventArgs e)
+        {
+            UpdateTargetComboTexts();
+        }
+
+        private void WatchTargetCheckBox_Checked(object sender, RoutedEventArgs e)
+        {
+            UpdateTargetComboTexts();
         }
 
         private void CboTimeRange_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -589,29 +714,12 @@ namespace FACTOVA_MessageLogViewer.Controls
                 return;
             }
 
-            if (LoadMode == LogLoadMode.Recent && RecentCount <= 0)
-            {
-                MessageBox.Show("개수는 1 이상의 숫자를 입력해주세요.", "오류", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
             StartViewerRequested?.Invoke(this, EventArgs.Empty);
         }
 
         private void BtnBrowseFLFolder_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new Microsoft.Win32.OpenFolderDialog
-            {
-                Title = "F/L 로그 폴더를 선택하세요",
-                InitialDirectory = !string.IsNullOrEmpty(txtFLLogFolder.Text) && Directory.Exists(txtFLLogFolder.Text)
-                    ? txtFLLogFolder.Text
-                    : Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
-            };
-
-            if (dialog.ShowDialog() == true)
-            {
-                txtFLLogFolder.Text = dialog.FolderName;
-            }
+            BrowseAndSetFLFolder();
         }
 
         private void RbFLFolder_Checked(object sender, RoutedEventArgs e)

@@ -9,8 +9,8 @@
               Background="White"
               BorderBrush="#CCCCCC"
               BorderThickness="0,1,0,1"
-              Padding="15,8">
-        <Grid Margin="5">
+              Padding="8,4">
+        <Grid Margin="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -19,8 +19,8 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             
-            <!-- Row 0: 로그 폴더 -->
-            <Grid Grid.Row="0" Margin="0,0,0,8">
+            <!-- Row 0: 로그 폴더 (헤더 메뉴로 이동) -->
+            <Grid Grid.Row="0" Margin="0,0,0,8" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
@@ -73,8 +73,8 @@
                          ToolTip="더블클릭하여 폴더 열기"/>
             </Grid>
             
-            <!-- Row 1: F/L 로그 폴더 설정 (로그 폴더 바로 아래) -->
-            <Border Grid.Row="1" Background="#F3E5F5" CornerRadius="4" Padding="10,6" Margin="0,0,0,8">
+            <!-- Row 1: F/L 로그 폴더 설정 (헤더 메뉴로 이동) -->
+            <Border Grid.Row="1" Background="#F3E5F5" CornerRadius="4" Padding="10,6" Margin="0,0,0,8" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="🏭 F/L 로그:" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#7B1FA2"/>
                     
@@ -115,273 +115,81 @@
             </Border>
             
             
-            <!-- Row 2: 프리셋, 날짜 -->
-            <Grid Grid.Row="2" Margin="0,0,0,8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                
-                <!-- 프리셋 (EVENT 로그 전용, DATA에서는 숨김) -->
-                <StackPanel x:Name="presetPanel" Grid.Column="0" Orientation="Horizontal" Margin="0,0,20,0">
-                    <TextBlock Text="🎨 프리셋" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="cboPresets" 
-                              Width="200"
-                              Height="28"
-                              FontSize="11"
-                              SelectionChanged="CboPresets_SelectionChanged"
-                              ToolTip="저장된 설정 선택"/>
-                    <Button x:Name="btnPresetSettings"
-                            Content="⚙ 프리셋 설정" 
-                            Width="100" 
-                            Height="28"
-                            FontSize="12"
-                            Margin="8,0,0,0"
-                            Click="BtnColumnSettings_Click"
-                            Background="#2196F3"
-                            Foreground="White"
-                            FontWeight="Bold"
-                            Cursor="Hand"
-                            ToolTip="프리셋 편집 (컬럼, 탭 설정)"/>
-                </StackPanel>
-                
-                <!-- 날짜 -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <TextBlock Text="📅 날짜" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="cboAvailableDates" 
-                              Width="160"
-                              Height="28"
-                              FontSize="11"
-                              DisplayMemberPath="DisplayText"
-                              SelectedValuePath="Date"/>
-                    <Button Content="새로고침" 
-                            Width="70" 
-                            Height="28"
-                            Margin="8,0,0,0"
-                            Click="BtnRefreshDates_Click"
-                            FontSize="11"/>
-                    <TextBlock x:Name="txtDateInfo"
-                               Text=""
-                               Foreground="#999"
-                               FontSize="10"
-                               VerticalAlignment="Center"
-                               Margin="20,0,0,0"/>
-                </StackPanel>
-            </Grid>
-            
-            <!-- Row 3: 로그 표시 옵션 -->
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10">
-                <TextBlock Text="⚙ 표시 옵션" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,15,0"/>
-                
-                <RadioButton x:Name="rbNewOnly" 
-                             Content="실행 이후 로그만 (빠른 시작)"
-                             IsChecked="True"
-                             VerticalAlignment="Center"
-                             FontSize="11"
-                             Margin="0,0,20,0"/>
-                
-                <RadioButton x:Name="rbLoadRecent" 
-                             Content="최근 로그 로드"
-                             VerticalAlignment="Center"
-                             FontSize="11"
-                             Margin="0,0,8,0"/>
-                
-                <TextBox x:Name="txtRecentCount" 
-                         Width="70" 
-                         Height="26"
-                         FontSize="11"
-                         Text="1000" 
-                         VerticalContentAlignment="Center"
-                         HorizontalContentAlignment="Center"
-                         IsEnabled="{Binding IsChecked, ElementName=rbLoadRecent}"/>
-                
-                <TextBlock Text="개" 
-                           VerticalAlignment="Center" 
-                           FontSize="11"
-                           Margin="5,0,20,0"
-                           Foreground="#666"/>
-                
-                <RadioButton x:Name="rbLoadAll" 
-                             Content="전체 로그"
-                             VerticalAlignment="Center"
-                             FontSize="11"
-                             Margin="0,0,15,0"
-                             Foreground="#FF6B00"
-                             FontWeight="SemiBold"/>
-                
-                <!-- 시간대 필터 -->
-                <ComboBox x:Name="cboTimeRange" 
-                          Width="70"
-                          Height="26"
-                          FontSize="11"
-                          VerticalContentAlignment="Center"
-                          IsEnabled="{Binding IsChecked, ElementName=rbLoadAll}"
-                          SelectionChanged="CboTimeRange_SelectionChanged"
-                          ToolTip="시간대 필터 선택">
-                    <ComboBoxItem Content="종일" IsSelected="True"/>
-                    <ComboBoxItem Content="오전"/>
-                    <ComboBoxItem Content="오후"/>
-                    <ComboBoxItem Content="잔업"/>
-                    <ComboBoxItem Content="07시"/>
-                    <ComboBoxItem Content="08시"/>
-                    <ComboBoxItem Content="09시"/>
-                    <ComboBoxItem Content="10시"/>
-                    <ComboBoxItem Content="11시"/>
-                    <ComboBoxItem Content="12시"/>
-                    <ComboBoxItem Content="13시"/>
-                    <ComboBoxItem Content="14시"/>
-                    <ComboBoxItem Content="15시"/>
-                    <ComboBoxItem Content="16시"/>
-                    <ComboBoxItem Content="17시"/>
-                    <ComboBoxItem Content="18시"/>
-                    <ComboBoxItem Content="19시"/>
-                    <ComboBoxItem Content="20시"/>
-                    <ComboBoxItem Content="21시"/>
-                    <ComboBoxItem Content="22시"/>
-                    <ComboBoxItem Content="23시"/>
-                </ComboBox>
-                
-                <TextBox x:Name="txtStartTime" 
-                         Width="50" 
-                         Height="26"
-                         FontSize="11"
-                         Text="00:00" 
-                         VerticalContentAlignment="Center"
-                         HorizontalContentAlignment="Center"
-                         Margin="8,0,0,0"
-                         IsEnabled="{Binding IsChecked, ElementName=rbLoadAll}"/>
-                
-                <TextBlock Text="~" 
-                           VerticalAlignment="Center" 
-                           FontSize="11"
-                           Margin="5,0,5,0"
-                           Foreground="#666"/>
-                
-                <TextBox x:Name="txtEndTime" 
-                         Width="50" 
-                         Height="26"
-                         FontSize="11"
-                         Text="23:59" 
-                         VerticalContentAlignment="Center"
-                         HorizontalContentAlignment="Center"
-                         IsEnabled="{Binding IsChecked, ElementName=rbLoadAll}"/>
-                
-                <!-- DATA 로그 전용: 느린 쿼리 필터 -->
-                <CheckBox x:Name="chkSlowQueryOnly" 
-                          Content="느린 쿼리만 (100ms+)" 
-                          VerticalAlignment="Center" 
-                          FontSize="11" 
-                          Margin="20,0,0,0" 
-                          Foreground="#E65100"
-                          Visibility="Collapsed"/>
-            </StackPanel>
-            
-            <!-- Row 4: 시작 버튼 + 뷰어 대상 선택 + 실시간 감지 -->
-            <StackPanel Grid.Row="4" Orientation="Horizontal">
-                <!-- 시작 버튼 -->
-                <Button x:Name="btnStartViewer"
-                        Content="🚀 로그 뷰어 시작" 
-                        Width="160" 
-                        Height="34"
-                        FontSize="13"
-                        FontWeight="Bold"
-                        Background="#2196F3"
-                        Foreground="White"
-                        BorderThickness="0"
-                        Click="BtnStartViewer_Click"
-                        Cursor="Hand">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="{TemplateBinding Background}"
-                                                CornerRadius="5"
-                                                Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" 
-                                                             VerticalAlignment="Center"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                            <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Background" Value="#1976D2"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                
-                <!-- 구분선 -->
-                <Border Width="1" Background="#DDD" Margin="15,4,15,4"/>
-                
-                <!-- 뷰어 시작 대상 선택 -->
-                <StackPanel Orientation="Horizontal" Margin="0,0,20,0">
-                    <TextBlock Text="🎯 시작 대상:" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#424242"/>
-                    <CheckBox x:Name="chkStartEvent" 
-                              Content="EVENT" 
-                              VerticalAlignment="Center" 
-                              FontSize="11" 
-                              IsChecked="True"
-                              Margin="0,0,10,0"
-                              ToolTip="EVENT 로그 뷰어 시작"/>
-                    <CheckBox x:Name="chkStartData" 
-                              Content="DATA" 
-                              VerticalAlignment="Center" 
-                              FontSize="11"
-                              IsChecked="True"
-                              Margin="0,0,10,0"
-                              ToolTip="DATA 로그 뷰어 시작"/>
-                    <CheckBox x:Name="chkStartException" 
-                              Content="EXCEPTION" 
-                              VerticalAlignment="Center" 
-                              FontSize="11"
-                              IsChecked="True"
-                              Margin="0,0,10,0"
-                              ToolTip="EXCEPTION 로그 뷰어 시작"/>
-                    <CheckBox x:Name="chkStartFL" 
-                              Content="F/L" 
-                              VerticalAlignment="Center" 
-                              FontSize="11"
-                              IsChecked="True"
-                              Foreground="#7B1FA2"
-                              ToolTip="F/L 로그 뷰어 시작"/>
-                </StackPanel>
-                
-                <!-- 구분선 -->
-                <Border Width="1" Background="#DDD" Margin="0,4,15,4"/>
-                
-                <!-- 실시간 감지 옵션 -->
+            <!-- Row 2: 날짜 + 표시 옵션 + 시작 대상 + 실시간 감지 (한 줄) -->
+            <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,4" CanContentScroll="False">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="📡 실시간 감지:" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#1976D2"/>
-                    <CheckBox x:Name="chkWatchEvent" 
-                              Content="EVENT" 
-                              VerticalAlignment="Center" 
-                              FontSize="11" 
-                              Margin="0,0,10,0"
-                              ToolTip="EVENT 로그 실시간 감지"/>
-                    <CheckBox x:Name="chkWatchData" 
-                              Content="DATA" 
-                              VerticalAlignment="Center" 
-                              FontSize="11"
-                              Margin="0,0,10,0"
-                              ToolTip="DATA 로그 실시간 감지"/>
-                    <CheckBox x:Name="chkWatchException" 
-                              Content="EXCEPTION" 
-                              VerticalAlignment="Center" 
-                              FontSize="11"
-                              Margin="0,0,10,0"
-                              Foreground="#D32F2F"
-                              ToolTip="EXCEPTION 로그 실시간 감지"/>
-                    <CheckBox x:Name="chkWatchFL" 
-                              Content="F/L" 
-                              VerticalAlignment="Center" 
-                              FontSize="11"
-                              Foreground="#7B1FA2"
-                              ToolTip="F/L 로그 실시간 감지"/>
+                    <StackPanel x:Name="presetPanel" Orientation="Horizontal" Margin="0,0,20,0" Visibility="Collapsed">
+                        <TextBlock Text="🎨 프리셋" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox x:Name="cboPresets" Width="200" Height="28" FontSize="11" SelectionChanged="CboPresets_SelectionChanged" ToolTip="저장된 설정 선택"/>
+                        <Button x:Name="btnPresetSettings" Content="⚙ 프리셋 설정" Width="100" Height="28" FontSize="12" Margin="8,0,0,0" Click="BtnColumnSettings_Click" Background="#2196F3" Foreground="White" FontWeight="Bold" Cursor="Hand" ToolTip="프리셋 편집 (컬럼, 탭 설정)"/>
+                    </StackPanel>
+
+                    <TextBlock Text="📅 날짜" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="cboAvailableDates" Width="145" Height="24" FontSize="10" DisplayMemberPath="DisplayText" SelectedValuePath="Date"/>
+                    <Button Content="🔄" Width="28" Height="24" Margin="6,0,0,0" Click="BtnRefreshDates_Click" FontSize="11" ToolTip="일자 목록 새로고침"/>
+                    <TextBlock x:Name="txtDateInfo" Text="" Foreground="#999" FontSize="10" VerticalAlignment="Center" Margin="10,0,10,0"/>
+
+                    <TextBlock Text="⚙ 표시 옵션" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="cboLoadMode" Width="130" Height="24" FontSize="10" SelectionChanged="CboLoadMode_SelectionChanged" ToolTip="로그 로드 방식 선택" Margin="0,0,8,0">
+                        <ComboBoxItem Content="실행 이후 로그만" Tag="0"/>
+                        <ComboBoxItem Content="최근 로그 로드" Tag="1"/>
+                        <ComboBoxItem Content="전체 로그" Tag="2"/>
+                    </ComboBox>
+
+                    <ComboBox x:Name="cboTimeRange" Width="64" Height="24" FontSize="10" VerticalContentAlignment="Center" SelectionChanged="CboTimeRange_SelectionChanged" ToolTip="시간대 필터 선택" Margin="0,0,4,0">
+                        <ComboBoxItem Content="종일" IsSelected="True"/>
+                        <ComboBoxItem Content="오전"/>
+                        <ComboBoxItem Content="오후"/>
+                        <ComboBoxItem Content="잔업"/>
+                        <ComboBoxItem Content="07시"/>
+                        <ComboBoxItem Content="08시"/>
+                        <ComboBoxItem Content="09시"/>
+                        <ComboBoxItem Content="10시"/>
+                        <ComboBoxItem Content="11시"/>
+                        <ComboBoxItem Content="12시"/>
+                        <ComboBoxItem Content="13시"/>
+                        <ComboBoxItem Content="14시"/>
+                        <ComboBoxItem Content="15시"/>
+                        <ComboBoxItem Content="16시"/>
+                        <ComboBoxItem Content="17시"/>
+                        <ComboBoxItem Content="18시"/>
+                        <ComboBoxItem Content="19시"/>
+                        <ComboBoxItem Content="20시"/>
+                        <ComboBoxItem Content="21시"/>
+                        <ComboBoxItem Content="22시"/>
+                        <ComboBoxItem Content="23시"/>
+                    </ComboBox>
+
+                    <TextBox x:Name="txtStartTime" Width="48" Height="24" FontSize="10" Text="00:00" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Margin="0,0,3,0"/>
+                    <TextBlock Text="~" VerticalAlignment="Center" FontSize="10" Margin="0,0,3,0" Foreground="#666"/>
+                    <TextBox x:Name="txtEndTime" Width="48" Height="24" FontSize="10" Text="23:59" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Margin="0,0,10,0"/>
+
+                    <TextBlock Text="🎯 시작대상" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#424242"/>
+                    <ComboBox x:Name="cboStartTargets" Width="200" Height="24" FontSize="10" IsEditable="True" IsReadOnly="True" Margin="0,0,8,0" ToolTip="시작할 뷰어 대상 선택">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Checked="StartTargetCheckBox_Checked" Unchecked="StartTargetCheckBox_Checked"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Text="📡 실시간" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#1976D2"/>
+                    <ComboBox x:Name="cboWatchTargets" Width="200" Height="24" FontSize="10" IsEditable="True" IsReadOnly="True" Margin="0,0,8,0" ToolTip="실시간 감지 대상 선택">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Checked="WatchTargetCheckBox_Checked" Unchecked="WatchTargetCheckBox_Checked"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <Button x:Name="btnStartViewer" Content="🚀 로그 뷰어 시작" Width="120" Height="26" FontSize="11" FontWeight="Bold" Background="#2196F3" Foreground="White" BorderThickness="0" Click="BtnStartViewer_Click" Cursor="Hand"/>
+
+                    <CheckBox x:Name="chkSlowQueryOnly" Content="느린 쿼리만 (100ms+)" VerticalAlignment="Center" FontSize="11" Margin="12,0,0,0" Foreground="#E65100" Visibility="Collapsed"/>
                 </StackPanel>
-            </StackPanel>
+            </ScrollViewer>
+
+            <!-- Row 4: reserve -->
+            <Grid Grid.Row="4" Height="0"/>
         </Grid>
     </Expander>
 </UserControl>

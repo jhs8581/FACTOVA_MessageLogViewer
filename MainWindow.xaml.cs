@@ -2,7 +2,9 @@
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using FACTOVA_MessageLogViewer.Models;
 using FACTOVA_MessageLogViewer.Presets;
 
@@ -10,10 +12,18 @@ namespace FACTOVA_MessageLogViewer
 {
     public partial class MainWindow : Window
     {
+        private MonitoringWindow? monitoringWindow;
+        private MonitoringLaunchRequest? lastMonitoringLaunchRequest;
+        private readonly DispatcherTimer titleClockTimer = new DispatcherTimer();
+        private string baseWindowTitle = "FACTOVA 로그 뷰어";
+
         public MainWindow()
         {
             InitializeComponent();
             SetWindowTitle();
+
+            titleClockTimer.Interval = TimeSpan.FromSeconds(1);
+            titleClockTimer.Tick += TitleClockTimer_Tick;
         }
 
         /// <summary>
@@ -26,12 +36,24 @@ namespace FACTOVA_MessageLogViewer
                 var assembly = Assembly.GetExecutingAssembly();
                 var fileVersionInfo = FileVersionInfo.GetVersionInfo(assembly.Location);
                 var version = fileVersionInfo.FileVersion ?? assembly.GetName().Version?.ToString() ?? "1.0.0";
-                Title = $"FACTOVA 로그 뷰어 v{version}";
+                baseWindowTitle = $"FACTOVA 로그 뷰어 v{version}";
             }
             catch
             {
-                Title = "FACTOVA 로그 뷰어";
+                baseWindowTitle = "FACTOVA 로그 뷰어";
             }
+
+            UpdateWindowTitle();
+        }
+
+        private void TitleClockTimer_Tick(object? sender, EventArgs e)
+        {
+            UpdateWindowTitle();
+        }
+
+        private void UpdateWindowTitle()
+        {
+            Title = $"{baseWindowTitle} {DateTime.Now:HH:mm:ss}";
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -41,6 +63,9 @@ namespace FACTOVA_MessageLogViewer
 
             // 프리셋 목록 로드
             logSettings.LoadPresetList();
+            UpdateHeaderCurrentFolderDisplay();
+            UpdateWindowTitle();
+            titleClockTimer.Start();
         }
 
         private void LoadConfig()
@@ -59,6 +84,7 @@ namespace FACTOVA_MessageLogViewer
 
             // 날짜 목록 갱신
             logSettings.RefreshAvailableDates();
+            UpdateHeaderCurrentFolderDisplay();
         }
 
         /// <summary>
@@ -73,10 +99,8 @@ namespace FACTOVA_MessageLogViewer
                 return;
             }
 
-            // 선택된 프리셋 적용
             ApplySelectedPreset();
 
-            // LogViewerSettings 생성
             var viewerSettings = new LogViewerSettings
             {
                 LogFilePath = selectedDate.FilePath,
@@ -90,78 +114,78 @@ namespace FACTOVA_MessageLogViewer
                 IsDefaultFolder = logSettings.IsDefaultFolder
             };
 
-            // EVENT 로그 파일 경로 찾기
             var eventFilePath = FindLogFilePath(selectedDate.Date, LogType.EVENT);
-            System.Diagnostics.Debug.WriteLine($"📂 EVENT 파일 검색: {eventFilePath ?? "(찾을 수 없음)"}");
-            System.Diagnostics.Debug.WriteLine($"📂 EVENT 시작 옵션: {logSettings.StartEvent}");
-            
+            var dataFilePath = FindLogFilePath(selectedDate.Date, LogType.DATA);
+            var exceptionFilePath = FindLogFilePath(selectedDate.Date, LogType.EXCEPTION);
+
+            LogViewerSettings? eventSettings = null;
+            LogViewerSettings? dataSettings = null;
+            LogViewerSettings? exceptionSettings = null;
+
             if (!string.IsNullOrEmpty(eventFilePath) && logSettings.StartEvent)
             {
-                System.Diagnostics.Debug.WriteLine($"✅ EVENT 로그 초기화 시작");
-                var eventSettings = viewerSettings with 
-                { 
-                    LogFilePath = eventFilePath, 
+                eventSettings = viewerSettings with
+                {
+                    LogFilePath = eventFilePath,
                     LogType = LogType.EVENT,
                     EnableRealTimeWatch = logSettings.WatchEventLog
                 };
                 await eventLogViewer.InitializeAsync(eventSettings);
             }
-            else
-            {
-                if (string.IsNullOrEmpty(eventFilePath))
-                    System.Diagnostics.Debug.WriteLine($"⚠️ EVENT 로그 파일을 찾을 수 없습니다");
-                if (!logSettings.StartEvent)
-                    System.Diagnostics.Debug.WriteLine($"⚠️ EVENT 로그 시작 옵션이 꺼져있습니다");
-            }
 
-            // DATA 로그 파일 경로 찾기
-            var dataFilePath = FindLogFilePath(selectedDate.Date, LogType.DATA);
             if (!string.IsNullOrEmpty(dataFilePath) && logSettings.StartData)
             {
-                var dataSettings = viewerSettings with 
-                { 
-                    LogFilePath = dataFilePath, 
+                dataSettings = viewerSettings with
+                {
+                    LogFilePath = dataFilePath,
                     LogType = LogType.DATA,
                     EnableRealTimeWatch = logSettings.WatchDataLog
                 };
                 dataLogViewer.Initialize(dataSettings);
             }
 
-            // EXCEPTION 로그 파일 경로 찾기
-            var exceptionFilePath = FindLogFilePath(selectedDate.Date, LogType.EXCEPTION);
             if (!string.IsNullOrEmpty(exceptionFilePath) && logSettings.StartException)
             {
-                var exceptionSettings = viewerSettings with 
-                { 
-                    LogFilePath = exceptionFilePath, 
+                exceptionSettings = viewerSettings with
+                {
+                    LogFilePath = exceptionFilePath,
                     LogType = LogType.EXCEPTION,
                     EnableRealTimeWatch = logSettings.WatchExceptionLog
                 };
                 exceptionLogViewer.Initialize(exceptionSettings);
             }
 
+            var flLogDirectory = logSettings.UseSeparateFLFolder && !string.IsNullOrEmpty(logSettings.FLLogFolderPath)
+                ? logSettings.FLLogFolderPath
+                : logSettings.CurrentLogDirectory;
+            var watchFL = logSettings.UseSeparateFLFolder && logSettings.WatchFLLog;
 
-            // F/L 로그 초기화
-            // 별도 폴더 사용 여부에 따라 경로 결정
             if (logSettings.StartFL)
             {
-                var flLogDirectory = logSettings.UseSeparateFLFolder && !string.IsNullOrEmpty(logSettings.FLLogFolderPath)
-                    ? logSettings.FLLogFolderPath
-                    : logSettings.CurrentLogDirectory;
-                
-                // F/L 실시간 감지는 별도 폴더 사용 시에만 가능
-                var watchFL = logSettings.UseSeparateFLFolder && logSettings.WatchFLLog;
                 await flLogViewer.InitializeAsync(flLogDirectory, selectedDate.Date, watchFL);
             }
 
-            // 표시 옵션 저장
             logSettings.SaveDisplaySettings();
 
-
-            // 설정 저장
             AppSettingsManager.Settings.LastUsedFolder = logSettings.CurrentLogDirectory;
             AppSettingsManager.Settings.CurrentPresetName = logSettings.SelectedPresetName;
             AppSettingsManager.SaveCurrent();
+
+            var request = new MonitoringLaunchRequest
+            {
+                SelectedTabIndex = mainTabControl.SelectedIndex,
+                SelectedDate = selectedDate.Date,
+                CurrentLogDirectory = logSettings.CurrentLogDirectory,
+                EffectiveFLDirectory = flLogDirectory,
+                EventSettings = eventSettings,
+                DataSettings = dataSettings,
+                ExceptionSettings = exceptionSettings,
+                StartFL = logSettings.StartFL,
+                WatchFL = watchFL
+            };
+
+            lastMonitoringLaunchRequest = request;
+            await InitializeMonitoringWindowIfOpenAsync(request);
         }
 
         /// <summary>
@@ -239,8 +263,129 @@ namespace FACTOVA_MessageLogViewer
         private void LogSettings_FolderChanged(object? sender, System.EventArgs e)
         {
             // 폴더 변경 시 날짜 목록 자동 갱신됨 (LogSettingsControl 내부에서 처리)
+            UpdateHeaderCurrentFolderDisplay();
         }
 
+        private void UpdateHeaderCurrentFolderDisplay()
+        {
+            var currentFolderTextBlock = FindName("CurrentFolderHeaderTextBlock") as System.Windows.Controls.TextBlock;
+            var currentFLFolderTextBlock = FindName("CurrentFLFolderHeaderTextBlock") as System.Windows.Controls.TextBlock;
+            if (currentFolderTextBlock == null || currentFLFolderTextBlock == null)
+            {
+                return;
+            }
+
+            var folderPath = logSettings.CurrentLogDirectory;
+            if (string.IsNullOrWhiteSpace(folderPath))
+            {
+                currentFolderTextBlock.Text = "📁 로그 폴더: 미지정";
+                currentFolderTextBlock.ToolTip = "로그 폴더가 지정되지 않았습니다";
+            }
+            else
+            {
+                currentFolderTextBlock.Text = $"📁 로그 폴더: {folderPath}";
+                currentFolderTextBlock.ToolTip = folderPath;
+            }
+
+            var flFolderPath = logSettings.GetEffectiveFLFolderPath();
+            var flModeText = logSettings.UseSeparateFLFolder ? "별도폴더" : "로그폴더 사용";
+            if (string.IsNullOrWhiteSpace(flFolderPath))
+            {
+                currentFLFolderTextBlock.Text = $"🏭 F/L 폴더 ({flModeText}): 미지정";
+                currentFLFolderTextBlock.ToolTip = "F/L 로그 폴더가 지정되지 않았습니다";
+            }
+            else
+            {
+                currentFLFolderTextBlock.Text = $"🏭 F/L 폴더 ({flModeText}): {flFolderPath}";
+                currentFLFolderTextBlock.ToolTip = flFolderPath;
+            }
+        }
+
+        private void RibbonDefaultFolderMenu_Click(object sender, RoutedEventArgs e)
+        {
+            logSettings.ApplyDefaultFolderFromSettings();
+            UpdateHeaderCurrentFolderDisplay();
+        }
+
+        private void RibbonBrowseFolderMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (logSettings.BrowseAndSetFolder())
+            {
+                UpdateHeaderCurrentFolderDisplay();
+            }
+        }
+
+        private void RibbonOpenFolderMenu_Click(object sender, RoutedEventArgs e)
+        {
+            logSettings.OpenCurrentFolderInExplorer();
+        }
+
+        private void RibbonUseLogFolderForFLMenu_Click(object sender, RoutedEventArgs e)
+        {
+            logSettings.UseLogFolderForFL();
+            UpdateHeaderCurrentFolderDisplay();
+        }
+
+        private void RibbonBrowseFLFolderMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (logSettings.BrowseAndSetFLFolder())
+            {
+                UpdateHeaderCurrentFolderDisplay();
+            }
+        }
+
+        private async void OpenMonitoringWindowMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (monitoringWindow != null && monitoringWindow.IsLoaded)
+            {
+                monitoringWindow.Activate();
+                return;
+            }
+
+            if (lastMonitoringLaunchRequest == null)
+            {
+                MessageBox.Show("먼저 로그 뷰어 시작을 눌러 데이터를 로드해주세요.", "안내", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            StopMainViewerActivities();
+            Hide();
+
+            monitoringWindow = new MonitoringWindow();
+            monitoringWindow.Closed += MonitoringWindow_Closed;
+            monitoringWindow.Show();
+            monitoringWindow.SetSelectedTab(mainTabControl.SelectedIndex);
+            await monitoringWindow.InitializeAsync(lastMonitoringLaunchRequest);
+        }
+
+        private void CloseMonitoringWindowMenu_Click(object sender, RoutedEventArgs e)
+        {
+            monitoringWindow?.Close();
+        }
+
+        private async Task InitializeMonitoringWindowIfOpenAsync(MonitoringLaunchRequest request)
+        {
+            if (monitoringWindow != null && monitoringWindow.IsLoaded)
+            {
+                monitoringWindow.SetSelectedTab(mainTabControl.SelectedIndex);
+                await monitoringWindow.InitializeAsync(request);
+            }
+        }
+
+        private void MonitoringWindow_Closed(object? sender, EventArgs e)
+        {
+            monitoringWindow = null;
+            Show();
+            Activate();
+        }
+
+        private void StopMainViewerActivities()
+        {
+            eventLogViewer?.Cleanup();
+            dataLogViewer?.Cleanup();
+            exceptionLogViewer?.Cleanup();
+            flLogViewer?.Cleanup();
+        }
 
         /// <summary>
         /// 프리셋 설정 버튼 클릭
@@ -326,6 +471,9 @@ namespace FACTOVA_MessageLogViewer
 
         private void Window_Closing(object sender, CancelEventArgs e)
         {
+            titleClockTimer.Stop();
+            monitoringWindow?.Close();
+
             // 표시 옵션 저장 (실시간 감지 체크박스 등)
             logSettings.SaveDisplaySettings();
 
@@ -361,6 +509,11 @@ namespace FACTOVA_MessageLogViewer
                 3 => LogType.FL,
                 _ => LogType.EVENT
             };
+
+            if (monitoringWindow != null && monitoringWindow.IsLoaded)
+            {
+                monitoringWindow.SetSelectedTab(mainTabControl.SelectedIndex);
+            }
 
             // 약간의 지연 후 AutoFit 적용 (UI 렌더링 완료 후)
             Dispatcher.BeginInvoke(new Action(() =>

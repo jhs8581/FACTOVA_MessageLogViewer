@@ -57,15 +57,16 @@ Loaded="UserControl_Loaded">
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="50"/>
-            <RowDefinition Height="40"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="35"/>
         </Grid.RowDefinitions>
 
         <!-- 헤더 - 제목 및 주요 버튼 -->
-        <Border Grid.Row="0" Background="#2196F3">
-            <Grid>
+        <Border x:Name="headerBorder" Grid.Row="0" Background="#2196F3">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="False">
+                <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
                     <TextBlock Text="📡 EVENT 로그" 
                                Foreground="White" 
@@ -85,7 +86,7 @@ Loaded="UserControl_Loaded">
                             Margin="15,0">
 
                     <!-- 폰트 크기 -->
-                    <TextBlock Text="Font:" 
+                    <TextBlock x:Name="txtFontLabel" Text="Font:" 
                                Foreground="White" 
                                VerticalAlignment="Center" 
                                Margin="0,0,5,0"
@@ -96,11 +97,11 @@ Loaded="UserControl_Loaded">
                              VerticalContentAlignment="Center"
                              HorizontalContentAlignment="Center"
                              FontSize="11"/>
-                    <Button Content="-" Width="22" Height="24" Margin="3,0,0,0" Click="BtnFontMinus_Click" FontWeight="Bold"/>
-                    <Button Content="+" Width="22" Height="24" Margin="3,0,8,0" Click="BtnFontPlus_Click" FontWeight="Bold"/>
+                    <Button x:Name="btnFontMinus" Content="-" Width="22" Height="24" Margin="3,0,0,0" Click="BtnFontMinus_Click" FontWeight="Bold"/>
+                    <Button x:Name="btnFontPlus" Content="+" Width="22" Height="24" Margin="3,0,8,0" Click="BtnFontPlus_Click" FontWeight="Bold"/>
                     
                     <!-- Auto Fit 버튼 -->
-                    <Button Content="📐 Fit" 
+                    <Button x:Name="btnAutoFit" Content="📐 Fit" 
                             Width="50" Height="24" 
                             Margin="0,0,15,0"
                             Click="BtnAutoFit_Click"
@@ -113,7 +114,7 @@ Loaded="UserControl_Loaded">
                             ToolTip="컬럼을 컨텐츠에 맞게 자동 조정"/>
 
                     <!-- 구분선 -->
-                    <Border Width="1" Background="#64B5F6" Margin="0,5,15,5"/>
+                    <Border x:Name="headerDivider" Width="1" Background="#64B5F6" Margin="0,5,15,5"/>
 
                     <!-- 제어 버튼들 -->
                     <Button x:Name="btnPause" 
@@ -128,7 +129,7 @@ Loaded="UserControl_Loaded">
                             FontSize="12"
                             Cursor="Hand"/>
 
-                    <Button Content="Clear" 
+                    <Button x:Name="btnClear" Content="Clear" 
                             Width="60" Height="28" 
                             Margin="0,0,8,0"
                             Click="BtnClear_Click"
@@ -152,7 +153,7 @@ Loaded="UserControl_Loaded">
                             Cursor="Hand"
                             ToolTip="자동 스크롤 ON/OFF"/>
 
-                    <Button Content="📊 Excel" 
+                    <Button x:Name="btnExportExcel" Content="📊 Excel" 
                             Width="70" Height="28" 
                             Click="BtnExportExcel_Click"
                             Background="#4CAF50"
@@ -163,12 +164,14 @@ Loaded="UserControl_Loaded">
                             Cursor="Hand"
                             ToolTip="현재 탭의 로그를 엑셀로 다운로드"/>
                 </StackPanel>
-            </Grid>
+                </Grid>
+            </ScrollViewer>
         </Border>
 
         <!-- 필터 영역 -->
-        <Border Grid.Row="1" Background="#E3F2FD">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
+        <Border x:Name="filterBorder" Grid.Row="1" Background="#E3F2FD">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="False">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
                 <TextBlock Text="🔍 검색:" 
                            Foreground="#1565C0" 
                            VerticalAlignment="Center" 
@@ -339,7 +342,8 @@ Loaded="UserControl_Loaded">
                                 ToolTip="해당 시간으로 이동"/>
                     </StackPanel>
                 </Border>
-            </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <!-- TabControl with ListView -->

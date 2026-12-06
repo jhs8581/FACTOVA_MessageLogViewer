@@ -92,6 +92,33 @@ namespace FACTOVA_MessageLogViewer.Views
             InitializeComponent();
         }
 
+        public void SetMonitoringCompactMode(bool compact)
+        {
+            if (filterBorder != null)
+            {
+                filterBorder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            }
+
+            if (txtLogFolder != null)
+            {
+                txtLogFolder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            }
+
+            var extraVisibility = compact ? Visibility.Collapsed : Visibility.Visible;
+
+            if (txtFontLabel != null) txtFontLabel.Visibility = extraVisibility;
+            if (txtFontSize != null) txtFontSize.Visibility = extraVisibility;
+            if (btnFontMinus != null) btnFontMinus.Visibility = extraVisibility;
+            if (btnFontPlus != null) btnFontPlus.Visibility = extraVisibility;
+            if (btnAutoFit != null) btnAutoFit.Visibility = extraVisibility;
+            if (headerDivider != null) headerDivider.Visibility = extraVisibility;
+            if (btnPause != null) btnPause.Visibility = extraVisibility;
+            if (btnExportExcel != null) btnExportExcel.Visibility = extraVisibility;
+
+            if (btnClear != null) btnClear.Visibility = Visibility.Visible;
+            if (btnAutoScroll != null) btnAutoScroll.Visibility = Visibility.Visible;
+        }
+
         /// <summary>
         /// 설정으로 초기화 (MainWindow에서 호출)
         /// </summary>

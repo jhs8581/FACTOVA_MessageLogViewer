@@ -57,15 +57,16 @@ Loaded="UserControl_Loaded">
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="50"/>
-            <RowDefinition Height="75"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="35"/>
         </Grid.RowDefinitions>
 
         <!-- 헤더 - 제목 및 주요 버튼 -->
-        <Border Grid.Row="0" Background="#9C27B0">
-            <Grid>
+        <Border x:Name="headerBorder" Grid.Row="0" Background="#9C27B0">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="False">
+                <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
                     <TextBlock Text="🏭 F/L 로그" 
                                Foreground="White" 
@@ -85,7 +86,7 @@ Loaded="UserControl_Loaded">
                             Margin="15,0">
 
                     <!-- 폰트 크기 -->
-                    <TextBlock Text="Font:" 
+                    <TextBlock x:Name="txtFontLabel" Text="Font:" 
                                Foreground="White" 
                                VerticalAlignment="Center" 
                                Margin="0,0,5,0"
@@ -96,11 +97,11 @@ Loaded="UserControl_Loaded">
                              VerticalContentAlignment="Center"
                              HorizontalContentAlignment="Center"
                              FontSize="11"/>
-                    <Button Content="-" Width="22" Height="24" Margin="3,0,0,0" Click="BtnFontMinus_Click" FontWeight="Bold"/>
-                    <Button Content="+" Width="22" Height="24" Margin="3,0,8,0" Click="BtnFontPlus_Click" FontWeight="Bold"/>
+                    <Button x:Name="btnFontMinus" Content="-" Width="22" Height="24" Margin="3,0,0,0" Click="BtnFontMinus_Click" FontWeight="Bold"/>
+                    <Button x:Name="btnFontPlus" Content="+" Width="22" Height="24" Margin="3,0,8,0" Click="BtnFontPlus_Click" FontWeight="Bold"/>
 
                     <!-- Auto Fit 버튼 -->
-                    <Button Content="📐 Fit" 
+                    <Button x:Name="btnAutoFit" Content="📐 Fit" 
                             Width="50" Height="24" 
                             Margin="0,0,15,0"
                             Click="BtnAutoFit_Click"
@@ -113,10 +114,10 @@ Loaded="UserControl_Loaded">
                             ToolTip="컬럼을 컨텐츠에 맞게 자동 조정"/>
 
                     <!-- 구분선 -->
-                    <Border Width="1" Background="#CE93D8" Margin="0,5,15,5"/>
+                    <Border x:Name="headerDivider" Width="1" Background="#CE93D8" Margin="0,5,15,5"/>
 
                     <!-- 제어 버튼들 -->
-                    <Button Content="Clear" 
+                    <Button x:Name="btnClear" Content="Clear" 
                             Width="60" Height="28" 
                             Margin="0,0,8,0"
                             Click="BtnClear_Click"
@@ -166,7 +167,7 @@ Loaded="UserControl_Loaded">
                             Cursor="Hand"
                             ToolTip="자동 스크롤 ON/OFF"/>
 
-                    <Button Content="📊 Excel" 
+                    <Button x:Name="btnExportExcel" Content="📊 Excel" 
                             Width="70" Height="28" 
                             Click="BtnExportExcel_Click"
                             Background="#4CAF50"
@@ -177,12 +178,14 @@ Loaded="UserControl_Loaded">
                             Cursor="Hand"
                             ToolTip="로그를 엑셀로 다운로드"/>
                 </StackPanel>
-            </Grid>
+                </Grid>
+            </ScrollViewer>
         </Border>
 
         <!-- 필터 영역 -->
-        <Border Grid.Row="1" Background="#F3E5F5">
-            <Grid>
+        <Border x:Name="filterBorder" Grid.Row="1" Background="#F3E5F5">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="False">
+                <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="*"/>
@@ -431,7 +434,8 @@ Loaded="UserControl_Loaded">
                                   ToolTip="순번이 틀린 로그만 표시"/>
                     </Border>
                 </StackPanel>
-            </Grid>
+                </Grid>
+            </ScrollViewer>
         </Border>
 
         <!-- TabControl with DataGrid -->

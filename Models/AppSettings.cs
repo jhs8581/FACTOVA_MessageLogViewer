@@ -59,6 +59,11 @@ namespace FACTOVA_MessageLogViewer.Models
         public int LastSelectedTabIndex { get; set; } = 0;
 
         /// <summary>
+        /// 모니터링용 세로형 레이아웃 사용 여부
+        /// </summary>
+        public bool UseMonitoringLayout { get; set; } = false;
+
+        /// <summary>
         /// 로그 로드 모드 (0: NewOnly, 1: Recent, 2: All)
         /// </summary>
         public int LogLoadMode { get; set; } = 0;

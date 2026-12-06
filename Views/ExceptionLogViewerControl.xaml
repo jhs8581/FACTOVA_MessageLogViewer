@@ -16,40 +16,43 @@
 
 <Grid>
     <Grid.RowDefinitions>
-        <RowDefinition Height="50"/>
-        <RowDefinition Height="40"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
         <RowDefinition Height="35"/>
     </Grid.RowDefinitions>
 
     <!-- 헤더 -->
-    <Border Grid.Row="0" Background="#D32F2F">
-        <Grid>
+    <Border x:Name="headerBorder" Grid.Row="0" Background="#D32F2F">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="False">
+            <Grid>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
                 <TextBlock Text="⚠️ EXCEPTION 로그" Foreground="White" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
                 <TextBlock x:Name="txtLogFolder" Foreground="#FFCDD2" FontSize="12" VerticalAlignment="Center" Margin="15,0,0,0"/>
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="15,0">
-                <TextBlock Text="Font:" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0" FontSize="11"/>
+                <TextBlock x:Name="txtFontLabel" Text="Font:" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0" FontSize="11"/>
                 <TextBox x:Name="txtFontSize" Width="32" Height="24" Text="11" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" FontSize="11"/>
-                <Button Content="-" Width="22" Height="24" Margin="3,0,0,0" Click="BtnFontMinus_Click" FontWeight="Bold"/>
-                <Button Content="+" Width="22" Height="24" Margin="3,0,8,0" Click="BtnFontPlus_Click" FontWeight="Bold"/>
+                <Button x:Name="btnFontMinus" Content="-" Width="22" Height="24" Margin="3,0,0,0" Click="BtnFontMinus_Click" FontWeight="Bold"/>
+                <Button x:Name="btnFontPlus" Content="+" Width="22" Height="24" Margin="3,0,8,0" Click="BtnFontPlus_Click" FontWeight="Bold"/>
                     
-                <Button Content="📐 Fit" Width="50" Height="24" Margin="0,0,15,0" Click="BtnAutoFit_Click" Background="#40FFFFFF" Foreground="White" BorderBrush="White" BorderThickness="1" FontSize="10" Cursor="Hand"/>
-                <Border Width="1" Background="#EF9A9A" Margin="0,5,15,5"/>
+                <Button x:Name="btnAutoFit" Content="📐 Fit" Width="50" Height="24" Margin="0,0,15,0" Click="BtnAutoFit_Click" Background="#40FFFFFF" Foreground="White" BorderBrush="White" BorderThickness="1" FontSize="10" Cursor="Hand"/>
+                <Border x:Name="headerDivider" Width="1" Background="#EF9A9A" Margin="0,5,15,5"/>
                     
                 <Button x:Name="btnPause" Content="⏸ 일시정지" Width="90" Height="28" Margin="0,0,8,0" Click="BtnPause_Click" Background="#40FFFFFF" Foreground="White" BorderBrush="White" BorderThickness="1" FontSize="12" Cursor="Hand"/>
-                <Button Content="Clear" Width="60" Height="28" Margin="0,0,8,0" Click="BtnClear_Click" Background="#40FFFFFF" Foreground="White" BorderBrush="White" BorderThickness="1" FontSize="12" Cursor="Hand"/>
+                <Button x:Name="btnClear" Content="Clear" Width="60" Height="28" Margin="0,0,8,0" Click="BtnClear_Click" Background="#40FFFFFF" Foreground="White" BorderBrush="White" BorderThickness="1" FontSize="12" Cursor="Hand"/>
                 <Button x:Name="btnAutoScroll" Content="⬇ 자동스크롤" Width="100" Height="28" Margin="0,0,8,0" Click="BtnAutoScroll_Click" Background="#4CAF50" Foreground="White" BorderBrush="White" BorderThickness="1" FontSize="11" Cursor="Hand"/>
-                <Button Content="📊 Excel" Width="70" Height="28" Click="BtnExportExcel_Click" Background="#4CAF50" Foreground="White" BorderBrush="White" BorderThickness="1" FontSize="12" Cursor="Hand"/>
+                <Button x:Name="btnExportExcel" Content="📊 Excel" Width="70" Height="28" Click="BtnExportExcel_Click" Background="#4CAF50" Foreground="White" BorderBrush="White" BorderThickness="1" FontSize="12" Cursor="Hand"/>
             </StackPanel>
-        </Grid>
+            </Grid>
+        </ScrollViewer>
     </Border>
 
     <!-- 필터 영역 -->
-    <Border Grid.Row="1" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="0,1">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
+    <Border x:Name="filterBorder" Grid.Row="1" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="0,1">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="False">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
             <!-- 검색 -->
             <TextBlock Text="🔍 검색:" 
                        Foreground="#C62828" 
@@ -134,10 +137,11 @@
                             FontWeight="Bold"
                             Cursor="Hand"
                             ToolTip="해당 시간으로 이동"/>
-                                        </StackPanel>
-                                    </Border>
-                                </StackPanel>
-                            </Border>
+                </StackPanel>
+            </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
 
     <!-- 데이터 그리드 -->
     <DataGrid x:Name="dataGrid" 
