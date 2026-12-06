@@ -1,4 +1,5 @@
-﻿using FACTOVA_MessageLogViewer.Models;
+﻿using FACTOVA_MessageLogViewer.Helpers;
+using FACTOVA_MessageLogViewer.Models;
 using FACTOVA_MessageLogViewer.Popup;
 using System;
 using System.Collections.Generic;
@@ -83,6 +84,7 @@ namespace FACTOVA_MessageLogViewer.Views
 
         // 실시간 감지 여부
         private bool enableRealTimeWatch = true;
+        private bool isMonitoringCompactMode;
 
         /// <summary>
         /// 기본 생성자
@@ -94,6 +96,8 @@ namespace FACTOVA_MessageLogViewer.Views
 
         public void SetMonitoringCompactMode(bool compact)
         {
+            isMonitoringCompactMode = compact;
+
             if (filterBorder != null)
             {
                 filterBorder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
@@ -110,13 +114,21 @@ namespace FACTOVA_MessageLogViewer.Views
             if (txtFontSize != null) txtFontSize.Visibility = extraVisibility;
             if (btnFontMinus != null) btnFontMinus.Visibility = extraVisibility;
             if (btnFontPlus != null) btnFontPlus.Visibility = extraVisibility;
-            if (btnAutoFit != null) btnAutoFit.Visibility = extraVisibility;
+            if (btnAutoFit != null) btnAutoFit.Visibility = Visibility.Visible;
             if (headerDivider != null) headerDivider.Visibility = extraVisibility;
             if (btnPause != null) btnPause.Visibility = extraVisibility;
             if (btnExportExcel != null) btnExportExcel.Visibility = extraVisibility;
 
             if (btnClear != null) btnClear.Visibility = Visibility.Visible;
             if (btnAutoScroll != null) btnAutoScroll.Visibility = Visibility.Visible;
+
+            if (compact)
+            {
+                foreach (var dataGrid in tabDataGrids.Values.Distinct())
+                {
+                    MonitoringDataGridLayout.Apply(dataGrid);
+                }
+            }
         }
 
         /// <summary>
@@ -2011,6 +2023,12 @@ namespace FACTOVA_MessageLogViewer.Views
         /// </summary>
         private void BtnAutoFit_Click(object sender, RoutedEventArgs e)
         {
+            if (isMonitoringCompactMode)
+            {
+                SetMonitoringCompactMode(true);
+                return;
+            }
+
             ApplyAutoFit();
         }
 

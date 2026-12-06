@@ -71,6 +71,7 @@ namespace FACTOVA_MessageLogViewer.Views
         private bool isAutoScrollEnabled = true;
         private bool slowQueryOnly = false;
         private bool enableRealTimeWatch = true;
+        private bool isMonitoringCompactMode;
 
         private TimeSpan filterStartTime = TimeSpan.Zero;
         private TimeSpan filterEndTime = new TimeSpan(23, 59, 59);
@@ -88,6 +89,8 @@ namespace FACTOVA_MessageLogViewer.Views
 
         public void SetMonitoringCompactMode(bool compact)
         {
+            isMonitoringCompactMode = compact;
+
             if (filterBorder != null)
             {
                 filterBorder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
@@ -104,13 +107,21 @@ namespace FACTOVA_MessageLogViewer.Views
             if (txtFontSize != null) txtFontSize.Visibility = extraVisibility;
             if (btnFontMinus != null) btnFontMinus.Visibility = extraVisibility;
             if (btnFontPlus != null) btnFontPlus.Visibility = extraVisibility;
-            if (btnAutoFit != null) btnAutoFit.Visibility = extraVisibility;
+            if (btnAutoFit != null) btnAutoFit.Visibility = Visibility.Visible;
             if (headerDivider != null) headerDivider.Visibility = extraVisibility;
             if (btnPause != null) btnPause.Visibility = extraVisibility;
             if (btnExportExcel != null) btnExportExcel.Visibility = extraVisibility;
 
             if (btnClear != null) btnClear.Visibility = Visibility.Visible;
             if (btnAutoScroll != null) btnAutoScroll.Visibility = Visibility.Visible;
+
+            if (compact)
+            {
+                foreach (var dataGrid in tabDataGrids.Values.Distinct())
+                {
+                    MonitoringDataGridLayout.Apply(dataGrid);
+                }
+            }
         }
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
@@ -958,6 +969,12 @@ namespace FACTOVA_MessageLogViewer.Views
 
         private void BtnAutoFit_Click(object sender, RoutedEventArgs e)
         {
+            if (isMonitoringCompactMode)
+            {
+                SetMonitoringCompactMode(true);
+                return;
+            }
+
             ApplyAutoFitForCurrentTab();
         }
 

@@ -1,4 +1,5 @@
 ﻿using FACTOVA_MessageLogViewer.Converters;
+using FACTOVA_MessageLogViewer.Helpers;
 using FACTOVA_MessageLogViewer.Models;
 using FACTOVA_MessageLogViewer.Popup;
 using System;
@@ -42,6 +43,7 @@ namespace FACTOVA_MessageLogViewer.Views
         private System.Timers.Timer? watcherDebounceTimer;
         private HashSet<string> pendingWatcherFiles = new();
         private bool isRealTimeWatchEnabled = true;
+        private bool isMonitoringCompactMode;
 
         // 태그 필터 관련
         private ObservableCollection<BizFilterItem> tagFilterItems = new();
@@ -92,6 +94,8 @@ namespace FACTOVA_MessageLogViewer.Views
 
         public void SetMonitoringCompactMode(bool compact)
         {
+            isMonitoringCompactMode = compact;
+
             if (filterBorder != null)
             {
                 filterBorder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
@@ -108,7 +112,7 @@ namespace FACTOVA_MessageLogViewer.Views
             if (txtFontSize != null) txtFontSize.Visibility = extraVisibility;
             if (btnFontMinus != null) btnFontMinus.Visibility = extraVisibility;
             if (btnFontPlus != null) btnFontPlus.Visibility = extraVisibility;
-            if (btnAutoFit != null) btnAutoFit.Visibility = extraVisibility;
+            if (btnAutoFit != null) btnAutoFit.Visibility = Visibility.Visible;
             if (headerDivider != null) headerDivider.Visibility = extraVisibility;
             if (btnRealTimeWatch != null) btnRealTimeWatch.Visibility = extraVisibility;
             if (btnRefreshCurrent != null) btnRefreshCurrent.Visibility = extraVisibility;
@@ -116,6 +120,17 @@ namespace FACTOVA_MessageLogViewer.Views
 
             if (btnClear != null) btnClear.Visibility = Visibility.Visible;
             if (btnAutoScroll != null) btnAutoScroll.Visibility = Visibility.Visible;
+
+            if (compact)
+            {
+                foreach (var item in tabControlLogs.Items.OfType<TabItem>())
+                {
+                    if (item.Content is DataGrid dataGrid)
+                    {
+                        MonitoringDataGridLayout.Apply(dataGrid);
+                    }
+                }
+            }
         }
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
@@ -1624,6 +1639,12 @@ namespace FACTOVA_MessageLogViewer.Views
 
         private void BtnAutoFit_Click(object sender, RoutedEventArgs e)
         {
+            if (isMonitoringCompactMode)
+            {
+                SetMonitoringCompactMode(true);
+                return;
+            }
+
             ApplyAutoFit();
         }
 
